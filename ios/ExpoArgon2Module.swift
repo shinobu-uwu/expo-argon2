@@ -8,11 +8,25 @@ public class ExpoArgon2Module: Module {
         AsyncFunction("hashAsync", self.hash)
     }
   
+    /// Reads a numeric option.
+    ///
+    /// JavaScript numbers arrive through the bridge as `Double`, so
+    /// `options[key] as? Int` returns nil and the default is used instead of
+    /// the caller's value. This accepts any numeric representation, matching
+    /// what the Android implementation already does with
+    /// `(options[key] as? Number)?.toInt()`.
+    private func intOption(_ options: [String: Any], _ key: String, _ fallback: Int) -> Int {
+        if let number = options[key] as? NSNumber { return number.intValue }
+        if let double = options[key] as? Double { return Int(double) }
+        if let int = options[key] as? Int { return int }
+        return fallback
+    }
+
     private func hash(password: Data, salt: Data, options: [String: Any]) throws -> [String: Any] {
-        let timeCost = options["timeCost"] as? Int ?? 3
-        let memoryCost = options["memoryCost"] as? Int ?? 4096
-        let parallelism = options["parallelism"] as? Int ?? 1
-        let hashLength = options["hashLength"] as? Int ?? 32
+        let timeCost = intOption(options, "timeCost", 3)
+        let memoryCost = intOption(options, "memoryCost", 4096)
+        let parallelism = intOption(options, "parallelism", 1)
+        let hashLength = intOption(options, "hashLength", 32)
         let typeString = options["type"] as? String ?? "argon2id"
         let type: Argon2Type
 
